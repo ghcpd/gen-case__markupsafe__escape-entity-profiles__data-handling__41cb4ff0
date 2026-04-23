@@ -1,0 +1,63 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+
+## Repository
+- Repo: pallets/markupsafe
+- Local repo: /tmp/bugbash_gen-case__markupsafe__escape-entity-profiles__data-handling__41cb4ff0_claude-sonnet-4.6_d4l9ajuz/repo  (read & edit files here)
+- Docker container: bugbash-b16b74bb  (test here, repo mounted at /repo)
+
+## Problem Statement
+## Double-quote escaping changed after latest update
+
+Hi, I just upgraded MarkupSafe to the latest dev version in my project and noticed that the HTML escaping for double-quote characters seems to have changed. My project has a fairly large test suite for rendered templates, and after upgrading, a bunch of snapshot tests started failing.
+
+Basically, strings that contain double quotes are now being escaped differently than they used to be. The output used to be consistent no matter what, but now it seems like the representation of the double-quote entity is different depending on whether the C extension is installed or not. On my CI server (which doesn't have a C compiler), the escaped output for double quotes looks different from what it produces on my development machine.
+
+I first noticed this because my Jinja2 templates generate HTML attributes like `data-value="..."` and the escaped versions are being rendered in a format I hadn't seen before from MarkupSafe. My end-to-end tests that compare rendered HTML output character-by-character are now failing on the CI server but passing locally.
+
+I've been trying to figure out what changed. My setup:
+- Python 3.10.12
+- Ubuntu 22.04 on CI, macOS locally
+- Jinja2 3.1.x
+- MarkupSafe latest from git
+
+To reproduce, on a system without the compiled C extension:
+```python
+from markupsafe import escape
+result = escape('He said "hello"')
+print(repr(result))
+```
+
+The result I'm seeing on CI doesn't match what I was getting before the upgrade. The overall escaping still works (browsers render it fine), but the exact character sequence has changed and it breaks any test that does exact string comparison on escaped output.
+
+My guess is maybe something changed in how the pure-Python fallback handles entity encoding? Or maybe a dependency updated that changed the behavior? I'm not sure. It's strange that it only happens on environments without the compiled extension.
+
+Is this an intentional change? If so, it would be great if it was mentioned in the changelog. It's a pretty subtle breaking change for anyone who has tests comparing escaped output.
+
+## Setup (if needed)
+```bash
+docker exec bugbash-b16b74bb bash -c "cd /repo && pip install -e ."
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_gen-case__markupsafe__escape-entity-profiles__data-handling__41cb4ff0_claude-sonnet-4.6_d4l9ajuz/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-b16b74bb bash -c "cd /repo && python3 -m pytest tests/test_escape.py::test_escape[markupsafe._native-&><'"\U0001f37a xyz-&amp;&gt;&lt;&#39;&#34;\U0001f37a xyz] tests/test_escape.py::test_escape[markupsafe._native-&><'"\u3053\u3093\u3070\u3093\u306f-&amp;&gt;&lt;&#39;&#34;\u3053\u3093\u3070\u3093\u306f] tests/test_escape.py::test_escape[markupsafe._native-&><'"efgh-&amp;&gt;&lt;&#39;&#34;efgh] tests/test_escape.py::test_escape[markupsafe._native-\U0001f363\U0001f362&><'"-\U0001f363\U0001f362&amp;&gt;&lt;&#39;&#34;] tests/test_escape.py::test_escape[markupsafe._native-\U0001f363\U0001f362&><'"\U0001f37a xyz-\U0001f363\U0001f362&amp;&gt;&lt;&#39;&#34;\U0001f37a xyz] tests/test_escape.py::test_escape[markupsafe._native-\u3053\u3093\u306b\u3061\u306f&><'"-\u3053\u3093\u306b\u3061\u306f&amp;&gt;&lt;&#39;&#34;] tests/test_escape.py::test_escape[markupsafe._native-\u3053\u3093\u306b\u3061\u306f&><'"\u3053\u3093\u3070\u3093\u306f-\u3053\u3093\u306b\u3061\u306f&amp;&gt;&lt;&#39;&#34;\u3053\u3093\u3070\u3093\u306f] tests/test_escape.py::test_escape[markupsafe._native-abcd&><'"-abcd&amp;&gt;&lt;&#39;&#34;] tests/test_escape.py::test_escape[markupsafe._native-abcd&><'"efgh-abcd&amp;&gt;&lt;&#39;&#34;efgh] tests/test_markupsafe.py::test_escaping[markupsafe._native] -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the source code at /tmp/bugbash_gen-case__markupsafe__escape-entity-profiles__data-handling__41cb4ff0_claude-sonnet-4.6_d4l9ajuz/repo.
+   Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_gen-case__markupsafe__escape-entity-profiles__data-handling__41cb4ff0_claude-sonnet-4.6_d4l9ajuz/repo.
+4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-b16b74bb bash -c "cd /repo && python3 -m pytest tests/test_escape.py::test_escape[markupsafe._native-&><'"\U0001f37a xyz-&amp;&gt;&lt;&#39;&#34;\U0001f37a xyz] tests/test_escape.py::test_escape[markupsafe._native-&><'"\u3053\u3093\u3070\u3093\u306f-&amp;&gt;&lt;&#39;&#34;\u3053\u3093\u3070\u3093\u306f] tests/test_escape.py::test_escape[markupsafe._native-&><'"efgh-&amp;&gt;&lt;&#39;&#34;efgh] tests/test_escape.py::test_escape[markupsafe._native-\U0001f363\U0001f362&><'"-\U0001f363\U0001f362&amp;&gt;&lt;&#39;&#34;] tests/test_escape.py::test_escape[markupsafe._native-\U0001f363\U0001f362&><'"\U0001f37a xyz-\U0001f363\U0001f362&amp;&gt;&lt;&#39;&#34;\U0001f37a xyz] tests/test_escape.py::test_escape[markupsafe._native-\u3053\u3093\u306b\u3061\u306f&><'"-\u3053\u3093\u306b\u3061\u306f&amp;&gt;&lt;&#39;&#34;] tests/test_escape.py::test_escape[markupsafe._native-\u3053\u3093\u306b\u3061\u306f&><'"\u3053\u3093\u3070\u3093\u306f-\u3053\u3093\u306b\u3061\u306f&amp;&gt;&lt;&#39;&#34;\u3053\u3093\u3070\u3093\u306f] tests/test_escape.py::test_escape[markupsafe._native-abcd&><'"-abcd&amp;&gt;&lt;&#39;&#34;] tests/test_escape.py::test_escape[markupsafe._native-abcd&><'"efgh-abcd&amp;&gt;&lt;&#39;&#34;efgh] tests/test_markupsafe.py::test_escaping[markupsafe._native] -xvs"
+5. **Iterate** until all tests pass.
+6. **Final Patch**: Run `cd /tmp/bugbash_gen-case__markupsafe__escape-entity-profiles__data-handling__41cb4ff0_claude-sonnet-4.6_d4l9ajuz/repo && git diff` to output the final patch.
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- Do NOT refactor or change unrelated code.
+- Ensure ALL existing tests still pass.
